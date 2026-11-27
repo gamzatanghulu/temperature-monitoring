@@ -251,7 +251,7 @@ async function fetchAndProcessData() {
               const weight = parseFloat(rawGas.weight || 0);
 
               const isCo2Low = (rawName === 'joa_co2' && press < 10.0);
-              const isN2Low  = (rawName === 'joa_n2'  && press < 8.0);
+              const isN2Low  = (rawName === 'joa_n2'  && press < 7.0);
               const isHighPress = press > 20.0;
               const isShortage  = (weight < 500) || rawGas.status === '과부족';
 

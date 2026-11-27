@@ -387,7 +387,7 @@ function updateSingleGasUI(type, info) {
     else if (pressure > 20.0) pressLevel = 'high';
     else pressLevel = 'normal';
   } else if (type === 'ln2') {
-    if (pressure < 8.0) pressLevel = 'low';
+    if (pressure < 7.0) pressLevel = 'low';
     else if (pressure > 20.0) pressLevel = 'high';
     else pressLevel = 'normal';
   }

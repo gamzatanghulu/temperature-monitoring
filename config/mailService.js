@@ -75,7 +75,7 @@ function getViolationReasonsListHtml(item, emailType) {
           <span style="font-size: 12px; font-weight: 800; color: #dc2626; width: 80px;">탄산 저압</span>
           <span style="font-size: 12px; color: #334155; font-weight: 600;">압력 <b>${pressure} bar</b> (기준 10.0 bar 미만)</span>
         </div>`);
-    } else if (!isCo2 && pressure < 8.0) {
+    } else if (!isCo2 && pressure < 7.0) {
       reasons.push(`
         <div style="display: flex; align-items: center; background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 8px 12px; margin-bottom: 6px; border-radius: 4px;">
           <span style="font-size: 12px; font-weight: 800; color: #dc2626; width: 80px;">질소 저압</span>
