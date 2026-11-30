@@ -1,6 +1,6 @@
 // 시스템 설정
 const CONFIG = {
-  API_BASE_URL: 'https://onion-hopes-animation-computers.trycloudflare.com',
+  API_BASE_URL: 'https://wishlist-boc-attorney-exactly.trycloudflare.com',
   ALARM_DURATION_SEC: 5,
   POLLING_INTERVAL_MS: 5000,
   EXCLUDED_ALERT_TYPES: ['GAS', 'COOLING', 'FREEZING']
