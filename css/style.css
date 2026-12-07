@@ -20,6 +20,7 @@
   --color-prod2: #f59e0b;
   --color-heat: #ef4444;
   --color-hum: #34d399;
+  --color-lpg: #eab308;
   --status-ok: #10b981;
   --status-warn: #ef4444;
 }
@@ -55,13 +56,13 @@ html, body {
 .header {
   position: relative;
   background: linear-gradient(180deg, #131c2e 0%, var(--bg-card) 100%);
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 6px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   border: 1px solid var(--border);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
   flex-shrink: 0;
@@ -85,19 +86,19 @@ html, body {
 }
 
 /* 로고 이미지 및 대체 텍스트 */
-.company-logo { height: 36px; object-fit: contain; }
+.company-logo { height: 32px; object-fit: contain; }
 .logo-fallback { background: #1d4ed8; color: #fff; font-size: 10.5px; padding: 2px 5px; border-radius: 3px; }
 
-/* 중앙 시스템 타이틀 박스 (absolute 제거로 겹침 현상 해결) */
+/* 중앙 시스템 타이틀 박스 */
 .header-title-box {
   flex: 1;
   text-align: center;
-  min-width: 200px;
+  min-width: 180px;
 }
 
 /* 메인 타이틀 텍스트 */
 .header-title-box h1 {
-  font-size: 24px;
+  font-size: 22px;
   color: #ffffff;
   letter-spacing: -0.3px;
   white-space: nowrap;
@@ -107,7 +108,7 @@ html, body {
 .status-panel {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
   flex-shrink: 0;
 }
@@ -127,7 +128,7 @@ html, body {
   background: transparent;
   color: #64748b;
   border: none;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 3px;
   font-size: 10.5px;
   cursor: pointer;
@@ -145,7 +146,7 @@ html, body {
   font-size: 10.5px;
   background: #090d16;
   color: #e2e8f0;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 4px;
   border: 1px solid var(--border);
   white-space: nowrap;
@@ -237,33 +238,33 @@ html, body {
 .column {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   height: 100%;
   min-height: 0;
 }
 
-/* 고압 가스 위젯 섹션 */
+/* 고압 가스 + LPG 위젯 섹션 (1열 하단 폭염 관제 자리 확보를 위해 세로 높이 축소) */
 .gas-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
-/* 고압 가스 카드 */
+/* 고압 가스 카드 (LCO2 / LN2) */
 .gas-card-compact {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: 6px;
+  padding: 6px 10px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
 /* 가스 종류별 포인트 테두리 */
-.gas-card-compact.lco2 { border-left: 6px solid #ef4444; }
-.gas-card-compact.ln2 { border-left: 6px solid #3b82f6; }
+.gas-card-compact.lco2 { border-left: 5px solid #ef4444; }
+.gas-card-compact.ln2 { border-left: 5px solid #3b82f6; }
 
 /* 가스 탱크 수위 레이아웃 */
 .gas-tank-visual {
@@ -274,22 +275,31 @@ html, body {
 }
 
 /* 가스 캡 뱃지 */
-.tank-cap { 
-  background: #ef4444; 
-  color: #ffffff; 
-  font-size: 11px; 
-  padding: 2px 7px; 
-  border-radius: 3px; 
-  margin-bottom: 3px; 
+.tank-cap {
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-bottom: 2px;
+  white-space: nowrap;
 }
 .tank-cap.ln2-cap { background: #3b82f6; }
+.tank-cap.lpg-cap {
+  background: #eab308;
+  color: #090d16;
+  font-weight: bold;
+  font-size: 9px;
+  padding: 1px 5px;
+  margin-bottom: 2px;
+}
 
 /* 탱크 외곽 그래픽 */
 .tank-body {
-  width: 50px;
-  height: 54px;
+  width: 44px;
+  height: 42px;
   border: 2px solid #475569;
-  border-radius: 8px 8px 4px 4px;
+  border-radius: 6px 6px 4px 4px;
   position: relative;
   overflow: hidden;
   background: #050811;
@@ -298,77 +308,88 @@ html, body {
   justify-content: center;
 }
 
+.tank-body.tank-body-sm {
+  width: 36px;
+  height: 34px;
+  border-radius: 5px 5px 3px 3px;
+}
+
 /* 탱크 수위 내부 차오름 */
 .tank-fill { position: absolute; bottom: 0; left: 0; right: 0; }
 .lco2-fill { background: rgba(239, 68, 68, 0.4); border-top: 2px solid #ef4444; }
 .ln2-fill { background: rgba(59, 130, 246, 0.4); border-top: 2px solid #3b82f6; }
+.lpg-fill { background: rgba(234, 179, 8, 0.35); border-top: 2px solid #eab308; }
 
 /* 탱크 잔량 퍼센트 텍스트 */
-.tank-percent { position: relative; z-index: 2; font-size: 14px; color: #ffffff; font-weight: bold; }
+.tank-percent { position: relative; z-index: 2; font-size: 12.5px; color: #ffffff; font-weight: bold; }
+.tank-percent.tank-percent-sm { font-size: 10.5px; }
 
 /* 가스 상세 수치 영역 */
-.gas-details { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.gas-details { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 
 /* 가스 카드 타이틀 라인 */
-.gas-title-line { display: flex; align-items: center; justify-content: space-between; }
+.gas-title-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 
 /* 가스 이름 */
-.gas-name { font-size: 16px; color: #ffffff; letter-spacing: -0.3px; font-weight: bold; }
+.gas-name { font-size: 14px; color: #ffffff; letter-spacing: -0.3px; font-weight: bold; }
 
 /* 가스 작동 상태 뱃지 */
 .gas-status-badge.ok {
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.3);
-  font-size: 11px;
-  padding: 2px 8px;
+  font-size: 10px;
+  padding: 1px 6px;
   border-radius: 4px;
+  white-space: nowrap;
 }
 .gas-status-badge.warn {
   background: rgba(239, 68, 68, 0.15);
   color: #f87171;
   border: 1px solid rgba(239, 68, 68, 0.3);
-  font-size: 11px;
-  padding: 2px 8px;
+  font-size: 10px;
+  padding: 1px 6px;
   border-radius: 4px;
+  white-space: nowrap;
 }
 
 /* 가스 데이터 박스 Grid */
 .gas-data-grid {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   background: #090d16;
-  padding: 6px 10px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 5px;
   border: 1px solid var(--border);
 }
 
 /* 가스 데이터 단일 항목 */
-.gas-data-item { display: flex; flex-direction: column; gap: 2px; }
+.gas-data-item { display: flex; flex-direction: column; gap: 1px; }
 
 /* 가스 데이터 헤더 */
 .gas-data-header-flex {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
 }
 
 /* 가스 수치 라벨 */
-.gas-data-label { font-size: 11px; color: var(--text-secondary); }
+.gas-data-label { font-size: 10px; color: var(--text-secondary); }
 
 /* 가스 상태 태그 그룹 */
 .gas-tag-group {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 
 /* 개별 가스 상태 태그 */
 .gas-tag {
-  font-size: 15px;
-  padding: 3px 8px;
-  border-radius: 4px;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 3px;
   font-family: '오뚜기산스 3N Medium', sans-serif;
   transition: all 0.2s ease;
 }
@@ -406,17 +427,72 @@ html, body {
 }
 
 /* 가스 수치 표시 텍스트 */
-.gas-data-value { 
-  font-size: 15px; 
-  font-family: 'Consolas', monospace; 
-  display: flex; 
-  align-items: center; 
-  gap: 6px; 
+.gas-data-value {
+  font-size: 13px;
+  font-family: 'Consolas', monospace;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* 중요 수치 강조 컬러 */
 .highlight-red { color: #f87171; }
 .highlight-purple { color: #c084fc; }
+
+/* 본델 LPG 3개 탱크 가로 3열 미니 카드 */
+.lpg-row-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.gas-card-compact.lpg-mini-card {
+  border-left: 4px solid var(--color-lpg);
+  padding: 5px 6px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lpg-mini-tank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.lpg-mini-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lpg-mini-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.lpg-name {
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lpg-weight {
+  font-size: 10px;
+  color: #cbd5e1;
+  font-family: 'Consolas', monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* 폭염 레벨바 컨테이너 */
 .heat-tile-level-bar {
@@ -480,10 +556,10 @@ html, body {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 6px;
+  padding: 5px 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   flex: 1;
   min-height: 0;
 }
@@ -493,13 +569,13 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 3px;
+  padding-bottom: 2px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
 /* 패널 제목 */
-.panel-title { font-size: 20px; display: flex; align-items: center; gap: 4px; color: #ffffff; }
+.panel-title { font-size: 18px; display: flex; align-items: center; gap: 4px; color: #ffffff; }
 
 /* 권장 범위 정보 텍스트 */
 .range-header-text { font-size: 9.5px; color: var(--text-secondary); }
@@ -510,7 +586,7 @@ html, body {
   grid-template-columns: 100px 70px 50px 1fr;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 3px 8px;
   background: #090d16;
   border-radius: 4px;
   border: 1px solid var(--border);
@@ -538,11 +614,11 @@ html, body {
   gap: 4px;
   background: #090d16;
   border-radius: 5px;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--status-ok);
   flex: 1;
-  min-height: 44px;
+  min-height: 38px;
   transition: background 0.2s;
 }
 
@@ -565,7 +641,7 @@ html, body {
 
 /* 센서 위치 구역명 */
 .tile-zone {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -574,7 +650,7 @@ html, body {
 
 /* 센서 명칭 */
 .tile-name {
-  font-size: 16px;
+  font-size: 15px;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
@@ -598,14 +674,14 @@ html, body {
 
 /* 실시간 온도 값 */
 .tile-temp {
-  font-size: 17px;
+  font-size: 16px;
   font-family: 'Consolas', monospace;
   color: #ffffff;
 }
 
 /* 온도 단위 */
 .tile-temp-unit {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #94a3b8;
 }
 
@@ -618,7 +694,7 @@ html, body {
 
 /* 실시간 습도 값 */
 .tile-hum {
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--color-hum);
   font-family: 'Consolas', monospace;
   text-align: center;
@@ -628,8 +704,8 @@ html, body {
 .minichart-wrapper {
   width: 100%;
   height: 100%;
-  max-height: 55px;
-  min-height: 32px;
+  max-height: 48px;
+  min-height: 28px;
   background: #04060c;
   border-radius: 3px;
   padding: 2px;
@@ -670,7 +746,6 @@ html, body {
     height: auto !important;
   }
 
-  /* 헤더 모바일 정렬 */
   .header {
     flex-direction: column;
     align-items: stretch;
@@ -703,7 +778,6 @@ html, body {
     flex-wrap: wrap;
   }
 
-  /* 3열 레이아웃 1열 변환 */
   .main-grid {
     grid-template-columns: 1fr !important;
     height: auto !important;

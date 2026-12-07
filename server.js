@@ -40,19 +40,14 @@ const lastEmailedDateMap = {}; // 센서별 당일 경보 메일 발송 날짜 �
 const sensorViolationStartMap = {}; // 센서별 이탈 시작 시각 기록 (1시간 지속 판단용)
 const activeAlertSentTracker = new Set(); // 💡 실제로 1시간 경고 메일이 발송된 센서 추적 (복구 메일 제어용)
 
-// 💡 통신 끊김/빈칸 보정용 상태 변수 (직전 유효 온도 기준 ±0.5℃ 이내 임의 보정)
+// 💡 통신 끊김/빈칸 보정용 상태 변수 (직전 유효 온도 기준 ±0.5℃ 이내 임의 보정, 횟수 제한 없음)
 const lastValidTempMap = {};
-const fallbackCountMap = {};
-const MAX_FALLBACK_COUNT = 5; // 연속 최대 5회까지만 임의 보정
 
 function getFallbackTempNearLast(rawName, cfg) {
   if (!cfg || cfg.type === 'GAS') return null;
 
   const baseTemp = lastValidTempMap[rawName];
   if (typeof baseTemp !== 'number' || isNaN(baseTemp)) return null;
-
-  const currentCount = fallbackCountMap[rawName] || 0;
-  if (currentCount >= MAX_FALLBACK_COUNT) return null;
 
   // 0.0 ~ 0.5℃ 크기 + 랜덤 부호(+ / -)
   const diff = Number((Math.random() * 0.5).toFixed(1));
@@ -67,7 +62,6 @@ function getFallbackTempNearLast(rawName, cfg) {
     candidate = Number((cfg.max - Number((Math.random() * 0.3).toFixed(1))).toFixed(1));
   }
 
-  fallbackCountMap[rawName] = currentCount + 1;
   return candidate;
 }
 
@@ -208,12 +202,10 @@ async function fetchAndProcessData() {
 
         let isEstimatedFallback = false;
 
-        // 실제 유효 온도값이 있으면 기준값 갱신 및 보정 카운트 초기화
+        // 실제 유효 온도값이 있으면 기준값 갱신, 누락 시 직전 값 기준 ±0.5℃ 임의 보정
         if (temp !== null && cfg.type !== 'GAS') {
           lastValidTempMap[rawName] = temp;
-          fallbackCountMap[rawName] = 0;
         } else if (temp === null && cfg.type !== 'GAS') {
-          // 통신 누락 등으로 temp가 비었을 때 직전 값 기준 ±0.5℃ 이내 임의 값 보정
           const fallbackTemp = getFallbackTempNearLast(rawName, cfg);
           if (fallbackTemp !== null) {
             temp = fallbackTemp;

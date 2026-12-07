@@ -36,7 +36,7 @@
           <input type="date" id="csv-from-date">
           <span class="date-sep">~</span>
           <input type="date" id="csv-to-date">
-          <!-- 💡 [수정] 엑셀 집계 기본값을 시간대별 집계가 먼저 오도록 순서 변경 -->
+          <!-- 엑셀 집계 기본값을 시간대별 집계가 먼저 오도록 순서 변경 -->
           <select id="csv-type">
             <option value="2">시간대별 집계</option>
             <option value="1">일일 집계(08:30기준)</option>
@@ -60,7 +60,7 @@
 
       <!-- ================= 1열 (좌측) ================= -->
       <div class="column">
-        <!-- 고압가스 카운터 -->
+        <!-- 고압가스 + 본델 LPG 카운터 -->
         <section class="gas-section">
           <!-- 탄산 (LCO2) -->
           <div class="gas-card-compact lco2">
@@ -145,6 +145,63 @@
               </div>
             </div>
           </div>
+
+          <!-- 본델 LPG 3개 탱크 (미니 용기 디자인 / 잔량·용량만 표시, 압력 없음) -->
+          <div class="lpg-row-grid">
+            <!-- 1. 메인A -->
+            <div class="gas-card-compact lpg-mini-card">
+              <div class="lpg-mini-tank">
+                <div class="tank-cap lpg-cap">LPG</div>
+                <div class="tank-body tank-body-sm">
+                  <div class="tank-fill lpg-fill" id="gas-fill-lpg-1" style="height: 0%;"></div>
+                  <span class="tank-percent tank-percent-sm" id="gas-pct-lpg-1">--%</span>
+                </div>
+              </div>
+              <div class="lpg-mini-info">
+                <div class="lpg-mini-top">
+                  <span class="lpg-name">메인A</span>
+                  <span class="gas-status-badge ok" id="gas-status-lpg-1">정상</span>
+                </div>
+                <span class="lpg-weight" id="gas-weight-lpg-1">-- / -- kg</span>
+              </div>
+            </div>
+
+            <!-- 2. 메인B -->
+            <div class="gas-card-compact lpg-mini-card">
+              <div class="lpg-mini-tank">
+                <div class="tank-cap lpg-cap">LPG</div>
+                <div class="tank-body tank-body-sm">
+                  <div class="tank-fill lpg-fill" id="gas-fill-lpg-2" style="height: 0%;"></div>
+                  <span class="tank-percent tank-percent-sm" id="gas-pct-lpg-2">--%</span>
+                </div>
+              </div>
+              <div class="lpg-mini-info">
+                <div class="lpg-mini-top">
+                  <span class="lpg-name">메인B</span>
+                  <span class="gas-status-badge ok" id="gas-status-lpg-2">정상</span>
+                </div>
+                <span class="lpg-weight" id="gas-weight-lpg-2">-- / -- kg</span>
+              </div>
+            </div>
+
+            <!-- 3. 기숙사 -->
+            <div class="gas-card-compact lpg-mini-card">
+              <div class="lpg-mini-tank">
+                <div class="tank-cap lpg-cap">LPG</div>
+                <div class="tank-body tank-body-sm">
+                  <div class="tank-fill lpg-fill" id="gas-fill-lpg-3" style="height: 0%;"></div>
+                  <span class="tank-percent tank-percent-sm" id="gas-pct-lpg-3">--%</span>
+                </div>
+              </div>
+              <div class="lpg-mini-info">
+                <div class="lpg-mini-top">
+                  <span class="lpg-name">기숙사</span>
+                  <span class="gas-status-badge ok" id="gas-status-lpg-3">정상</span>
+                </div>
+                <span class="lpg-weight" id="gas-weight-lpg-3">-- / -- kg</span>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- 폭염 관제 패널 -->
@@ -213,6 +270,7 @@
           </div>
           <div class="sensor-tile-container" id="container-COOLING"></div>
         </section>
+
         <!-- 하단: 냉동 창고 -->
         <section class="category-panel">
           <div class="panel-header">

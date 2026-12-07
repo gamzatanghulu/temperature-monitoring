@@ -1,14 +1,12 @@
 const puppeteer = require('puppeteer');
 const { JOA_CONFIG } = require('./sensorConfig');
 
-// 조아테크 가스 잔량 및 압력 데이터 수집
 async function fetchJoatechGasData() {
   let browser = null;
 
   try {
     console.log('시작');
 
-    // Puppeteer 브라우저 인스턴스 생성
     browser = await puppeteer.launch({
       headless: true,
       args: [
@@ -26,7 +24,7 @@ async function fetchJoatechGasData() {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
     );
 
-    // 로그인 페이지 접속 및 인증 진행
+    // 1. 로그인
     console.log('로그인시도');
     await page.goto('https://www.joatech.co.kr/login', { waitUntil: 'networkidle2' });
 
@@ -46,19 +44,17 @@ async function fetchJoatechGasData() {
       console.log('완료 사이트이동', page.url());
     }
 
-    // 모니터링 페이지 이동 및 렌더링 대기
-    console.log('이동성공');
+    // 2. 모니터링 페이지 (LN2, LCO2)
+    console.log('모니터링 페이지 이동');
     await page.goto('https://www.joatech.co.kr/GAS_EYE/0/highpressuretank/monitoring?filter=total', {
       waitUntil: 'networkidle2',
       timeout: 30000
     });
 
-    console.log('로딩 실행 작동됨');
     await new Promise(resolve => setTimeout(resolve, 5000));
 
-    // DOM 내부 가스 데이터(LN2, LCO2) 파싱
-    console.log('데이터가져오기중');
-    const parsedData = await page.evaluate(() => {
+    console.log('LN2 / LCO2 데이터 가져오는 중');
+    const tankParsedData = await page.evaluate(() => {
       const parseValue = (text, regex) => {
         const match = text.match(regex);
         return match ? match[1] : null;
@@ -98,26 +94,121 @@ async function fetchJoatechGasData() {
       return result;
     });
 
-    console.log('데이터값:', JSON.stringify(parsedData, null, 2));
+    // 3. LPG 페이지 (customermanagement)
+    console.log('LPG 페이지 이동');
+    await page.goto('https://www.joatech.co.kr/GAS_EYE/0/customermanagement/customermanagement', {
+      waitUntil: 'networkidle2',
+      timeout: 30000
+    });
 
-    const finalData = {
-      joa_co2: { 
-        weight: parsedData.co2.weight ?? 4847, 
-        max_weight: 5000, 
-        percent: parsedData.co2.percent ?? 89, 
-        pressure: parsedData.co2.pressure ?? 15.4, 
-        status: 'NORMAL' 
-      },
-      joa_n2: { 
-        weight: parsedData.n2.weight ?? 3695, 
-        max_weight: 5000, 
-        percent: parsedData.n2.percent ?? 74, 
-        pressure: parsedData.n2.pressure ?? 13.9, 
-        status: 'NORMAL' 
+    await new Promise(resolve => setTimeout(resolve, 5000));
+
+    console.log('LPG 데이터 가져오는 중');
+    const lpgResult = await page.evaluate(() => {
+      // 일반 table 행과 그리드([role="row"]) 행을 모두 탐색
+      let rows = Array.from(document.querySelectorAll('table tbody tr'));
+      if (rows.length === 0) {
+        rows = Array.from(document.querySelectorAll('[role="row"]')).filter(
+          r => !r.querySelector('[role="columnheader"]')
+        );
       }
+
+      const items = [];
+      const rowSamples = [];
+
+      rows.forEach((row, idx) => {
+        const cellEls = Array.from(row.querySelectorAll('td, [role="gridcell"]'));
+        const rowText = (row.innerText || '').replace(/\s+/g, ' ').trim();
+        if (!rowText) return;
+
+        if (idx < 10) {
+          rowSamples.push(rowText.slice(0, 120));
+        }
+
+        const isLpg =
+          (rowText.includes('본델') || rowText.includes('(E1)')) &&
+          !rowText.includes('LN2') &&
+          !rowText.includes('LCO2');
+
+        if (!isLpg) return;
+
+        // 행 텍스트에서 '숫자 %' 패턴 추출 (예: 74 %, 81 %, 55 %)
+        const pctMatch = rowText.match(/(\d+(?:\.\d+)?)\s*%/);
+        const percent = pctMatch ? parseFloat(pctMatch[1]) : null;
+
+        const nameFromCells = cellEls
+          .map(c => (c.innerText || '').trim())
+          .find(t => t.includes('본델') || t.includes('(E1)'));
+
+        items.push({
+          name: nameFromCells || rowText,
+          percent
+        });
+      });
+
+      return {
+        items,
+        rowCount: rows.length,
+        rowSamples
+      };
+    });
+
+    console.log('LN2/LCO2 데이터:', JSON.stringify(tankParsedData, null, 2));
+    console.log('LPG 행 개수:', lpgResult.rowCount);
+    console.log('LPG 파싱 목록:', JSON.stringify(lpgResult.items, null, 2));
+
+    if (lpgResult.items.length === 0) {
+      console.log('LPG 행 미검출 - 상위 행 샘플:', JSON.stringify(lpgResult.rowSamples, null, 2));
+    }
+
+    const LPG_MAX_WEIGHT = 2900;
+    const lpgParsedList = lpgResult.items;
+
+    const findTankPercent = (keywords) => {
+      const matched = lpgParsedList.find(item =>
+        keywords.some(kw => item.name.includes(kw))
+      );
+      return matched?.percent ?? null;
     };
 
-    console.log('되는중');
+    const buildLpgTank = (percent) => {
+      if (percent === null || percent === undefined) {
+        return {
+          weight: null,
+          max_weight: LPG_MAX_WEIGHT,
+          percent: null,
+          status: 'NO_DATA'
+        };
+      }
+      return {
+        weight: Math.round((LPG_MAX_WEIGHT * percent) / 100),
+        max_weight: LPG_MAX_WEIGHT,
+        percent,
+        status: 'NORMAL'
+      };
+    };
+
+    const finalData = {
+      joa_co2: {
+        weight: tankParsedData.co2.weight,
+        max_weight: 5000,
+        percent: tankParsedData.co2.percent,
+        pressure: tankParsedData.co2.pressure,
+        status: tankParsedData.co2.percent !== null ? 'NORMAL' : 'NO_DATA'
+      },
+      joa_n2: {
+        weight: tankParsedData.n2.weight,
+        max_weight: 5000,
+        percent: tankParsedData.n2.percent,
+        pressure: tankParsedData.n2.pressure,
+        status: tankParsedData.n2.percent !== null ? 'NORMAL' : 'NO_DATA'
+      },
+      joa_lpg_1: buildLpgTank(findTankPercent(['본델메인-A', '메인-A'])),
+      joa_lpg_2: buildLpgTank(findTankPercent(['본델메인-B', '메인-B'])),
+      joa_lpg_3: buildLpgTank(findTankPercent(['본델기숙사', '기숙사']))
+    };
+
+    console.log('최종 데이터:', JSON.stringify(finalData, null, 2));
     return finalData;
 
   } catch (err) {
@@ -126,7 +217,7 @@ async function fetchJoatechGasData() {
   } finally {
     if (browser) {
       await browser.close().catch(() => {});
-      console.log('성공시발~');
+      console.log('종료');
     }
   }
 }

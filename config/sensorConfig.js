@@ -36,6 +36,9 @@ module.exports = {
     'B동 냉장1':    { name: '냉장창고2(B1)', zone: 'B동냉장1', type: 'COOLING', min: 0.0, max: 5.0, sensorId: '2830-9035', channel: 1 },
     'B동 냉장2':    { name: '냉장창고3(B2)', zone: 'B동냉장2', type: 'COOLING', min: 0.0, max: 5.0, sensorId: '2830-9035', channel: 2 },
     'joa_co2':      { name: '탄산 고압용기', zone: '가스 저장소', type: 'GAS' },
-    'joa_n2':       { name: '질소 고압용기', zone: '가스 저장소', type: 'GAS' }
+    'joa_n2':       { name: '질소 고압용기', zone: '가스 저장소', type: 'GAS' },
+    'joa_lpg_1':    { name: '본델메인-A(E1)', zone: '가스 저장소', type: 'GAS' },
+    'joa_lpg_2':    { name: '본델메인-B(E1)', zone: '가스 저장소', type: 'GAS' },
+    'joa_lpg_3':    { name: '본델기숙사(E1)', zone: '가스 저장소', type: 'GAS' }
   }
 };

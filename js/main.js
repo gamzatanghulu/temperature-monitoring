@@ -43,7 +43,7 @@ async function fetchSensorConfig() {
 window.onload = async () => {
   initDateInputs();
   autoRequestNotificationPermission();
-  
+
   // 백엔드에서 설정값 먼저 가져오기
   await fetchSensorConfig();
 
@@ -58,7 +58,7 @@ window.onload = async () => {
 window.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   const focusSensor = urlParams.get('focusSensor');
-  
+
   if (focusSensor) {
     // 렌더링 완료 후 조치 입력용 간편 팝업 또는 입력 폼 띄우기
     setTimeout(() => {
@@ -317,7 +317,7 @@ function renderDashboard(data) {
       }
 
       renderSensorTile(index, cfg, temp, hum, feelsLike, cfg.isWarning);
-      
+
       if (cfg.type !== 'HEAT') {
         updateOrCreateMiniChart(index, cfg, temp, data.updated_at, data.history || []);
       }
@@ -340,6 +340,46 @@ function renderGasData(data) {
 
   if (co2) updateSingleGasUI('lco2', co2);
   if (n2) updateSingleGasUI('ln2', n2);
+
+  // 본델 LPG 3개 탱크 렌더링 (잔량/용량만 표시, 압력 없음)
+  if (data.joa_lpg_1) updateSingleLpgUI('lpg-1', data.joa_lpg_1);
+  if (data.joa_lpg_2) updateSingleLpgUI('lpg-2', data.joa_lpg_2);
+  if (data.joa_lpg_3) updateSingleLpgUI('lpg-3', data.joa_lpg_3);
+}
+
+function updateSingleLpgUI(domSuffix, info) {
+  const fillElem = document.getElementById(`gas-fill-${domSuffix}`);
+  const pctElem = document.getElementById(`gas-pct-${domSuffix}`);
+  const weightElem = document.getElementById(`gas-weight-${domSuffix}`);
+  const statusElem = document.getElementById(`gas-status-${domSuffix}`);
+
+  const hasPercent = info.percent !== null && info.percent !== undefined && !isNaN(Number(info.percent));
+  const hasWeight = info.weight !== null && info.weight !== undefined && !isNaN(Number(info.weight));
+  const hasMaxWeight = info.max_weight !== null && info.max_weight !== undefined && !isNaN(Number(info.max_weight));
+
+  const percent = hasPercent ? Number(info.percent) : 0;
+
+  if (fillElem) {
+    fillElem.style.height = `${Math.min(Math.max(percent, 0), 100)}%`;
+  }
+  if (pctElem) {
+    pctElem.innerText = hasPercent ? `${percent}%` : '--%';
+  }
+  if (weightElem) {
+    const wText = hasWeight ? Number(info.weight).toLocaleString() : '--';
+    const maxText = hasMaxWeight ? Number(info.max_weight).toLocaleString() : '--';
+    weightElem.innerText = `${wText} / ${maxText} kg`;
+  }
+  if (statusElem) {
+    const status = info.status || (hasPercent ? 'NORMAL' : 'NO_DATA');
+    if (status === 'NORMAL') {
+      statusElem.innerText = '정상';
+      statusElem.className = 'gas-status-badge ok';
+    } else {
+      statusElem.innerText = status === 'NO_DATA' ? '미수신' : status;
+      statusElem.className = 'gas-status-badge warn';
+    }
+  }
 }
 
 function updateSingleGasUI(type, info) {
@@ -414,7 +454,7 @@ function updateSingleGasUI(type, info) {
 function renderSensorTile(index, cfg, temp, hum, feelsLike, isWarning) {
   const tempText = (temp === null) ? '--' : temp.toFixed(1);
   const humText = (hum === null) ? '--' : `${hum.toFixed(1)}%`;
-  
+
   const feelsVal = (feelsLike !== null && !isNaN(feelsLike)) ? feelsLike : temp;
   const feelsText = (feelsVal !== null) ? `체감 ${Number(feelsVal).toFixed(1)}℃` : '';
 
@@ -701,8 +741,8 @@ function showAlertBanner(items) {
 
   if (activeItems.length > 0) {
     const msg = activeItems.map(i => {
-      const displayVal = i.type === 'HEAT' 
-        ? `체감 ${i.feelsLike ?? i.temp}℃` 
+      const displayVal = i.type === 'HEAT'
+        ? `체감 ${i.feelsLike ?? i.temp}℃`
         : `${i.temp}℃`;
       return `${i.zone}(${i.displayName}) - ${displayVal}`;
     }).join(', ');
@@ -774,7 +814,7 @@ function formatTimeLabel(timeStr) {
   return parts.length < 2 ? timeStr : `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
 }
 
-// 💡 [수정] 달력 초기 기간 설정을 한 달 전에서 '일주일 전(7일)'로 변경
+// 달력 초기 기간 설정을 일주일 전(7일)으로 설정
 function initDateInputs() {
   const today = new Date();
   const oneWeekAgo = new Date();
