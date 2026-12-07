@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 const https = require('https');
-const path = require('path'); // 💡 [필수 추가] 정적 파일 경로 설정을 위한 path 모듈
+const path = require('path'); // 정적 파일 경로 설정을 위한 path 모듈
 
 const { HASH_KEY, FETCH_INTERVAL_MS, SENSOR_CONFIG } = require('./config/sensorConfig');
 const { initDbPool, createTableIfNotExists, saveSensorDataToOracle, loadInitialHistoryFromOracle } = require('./config/db');
@@ -25,7 +25,7 @@ app.options(/(.*)/, cors());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// 💡 [핵심 수정] 메일 안의 [현장 조치 입력하기] 링크로 접속 시(/?focusSensor=...) 
+// 메일 안의 [현장 조치 입력하기] 링크로 접속 시(/?focusSensor=...)
 // 404 Cannot GET / 에러가 나지 않도록 index.html 및 프론트엔드 파일들이 있는 루트 폴더를 정적 서빙합니다.
 app.use(express.static(__dirname));
 
@@ -35,12 +35,12 @@ const axiosClient = axios.create({
 });
 
 // 실시간 상태 및 발송 관리 변수
-const sensorStateMap = {}; 
+const sensorStateMap = {};
 const lastEmailedDateMap = {}; // 센서별 당일 경보 메일 발송 날짜 추적 (YYYY-MM-DD)
 const sensorViolationStartMap = {}; // 센서별 이탈 시작 시각 기록 (1시간 지속 판단용)
-const activeAlertSentTracker = new Set(); // 💡 실제로 1시간 경고 메일이 발송된 센서 추적 (복구 메일 제어용)
+const activeAlertSentTracker = new Set(); // 실제로 1시간 경고 메일이 발송된 센서 추적 (복구 메일 제어용)
 
-// 💡 통신 끊김/빈칸 보정용 상태 변수 (직전 유효 온도 기준 ±0.5℃ 이내 임의 보정, 횟수 제한 없음)
+// 통신 끊김/빈칸 보정용 상태 변수 (직전 유효 온도 기준 ±0.5℃ 이내 임의 보정, 횟수 제한 없음)
 const lastValidTempMap = {};
 
 function getFallbackTempNearLast(rawName, cfg) {
@@ -76,6 +76,9 @@ let cachedSensorData = {
   alert_items: [],
   joa_co2: null,
   joa_n2: null,
+  joa_lpg_1: null,
+  joa_lpg_2: null,
+  joa_lpg_3: null,
   joa_gas_data: null,
   updated_at: null
 };
@@ -114,10 +117,10 @@ async function fetchAndProcessData() {
 
     if (data && data.result_code === 0 && Array.isArray(data.name_list)) {
       const apiDataMap = {};
-      
+
       data.name_list.forEach((rawName, index) => {
         let temp = parseFloat(data.data_list_1[index]);
-        let hum = (data.data_list_2 && data.data_list_2[index] !== undefined) 
+        let hum = (data.data_list_2 && data.data_list_2[index] !== undefined)
           ? parseFloat(data.data_list_2[index]) : 0;
 
         // 통신 끊김 등으로 인한 -273도 등 비정상 측정값 무시 (null 처리)
@@ -131,6 +134,9 @@ async function fetchAndProcessData() {
 
       let joaCo2Data = null;
       let joaN2Data = null;
+      const joaLpg1Data = joaGasResult?.joa_lpg_1 || null;
+      const joaLpg2Data = joaGasResult?.joa_lpg_2 || null;
+      const joaLpg3Data = joaGasResult?.joa_lpg_3 || null;
 
       // 조아테크 데이터 재계산
       if (joaGasResult) {
@@ -184,7 +190,7 @@ async function fetchAndProcessData() {
       const currentTimeMs = now.getTime();
       const koreaTimeString = now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' });
       const koreaDate = new Date(koreaTimeString);
-      
+
       const todayStr = koreaDate.toISOString().split('T')[0]; // YYYY-MM-DD
       const dayOfWeek = koreaDate.getDay(); // 0: 일요일, 6: 토요일
       const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
@@ -195,7 +201,7 @@ async function fetchAndProcessData() {
 
         let rawTemp = (sensorApiData && !isNaN(sensorApiData.temp)) ? sensorApiData.temp : null;
         const hum = (sensorApiData && !isNaN(sensorApiData.hum)) ? sensorApiData.hum : null;
-        
+
         // 서버 센서 설정에 offset이 있다면 기온에 선반영
         const offsetVal = (cfg && typeof cfg.offset === 'number') ? cfg.offset : 0;
         let temp = (rawTemp !== null) ? parseFloat((rawTemp + offsetVal).toFixed(1)) : null;
@@ -215,7 +221,7 @@ async function fetchAndProcessData() {
         }
 
         let feelsLike = temp;
-        
+
         // 체감온도 및 특수 데이터 처리
         if (cfg.type === 'HEAT' && temp !== null && hum !== null) {
           feelsLike = calculateFeelsLikeTemp(temp, hum);
@@ -248,7 +254,7 @@ async function fetchAndProcessData() {
               const isShortage  = (weight < 500) || rawGas.status === '과부족';
 
               const isPressureAlert = isCo2Low || isN2Low || isHighPress || rawGas.pressureState === '저압' || rawGas.pressureState === '고압';
-              
+
               isCurrentlyWarning = isPressureAlert || isShortage;
             }
           } else {
@@ -259,16 +265,16 @@ async function fetchAndProcessData() {
         }
 
         const previousState = sensorStateMap[rawName] || 'NORMAL';
-        const itemObj = { 
-          rawName, 
-          displayName: cfg.name, 
-          zone: cfg.zone, 
-          type: cfg.type, 
-          temp, 
-          feelsLike, 
-          hum, 
-          min: cfg.min, 
-          max: cfg.max 
+        const itemObj = {
+          rawName,
+          displayName: cfg.name,
+          zone: cfg.zone,
+          type: cfg.type,
+          temp,
+          feelsLike,
+          hum,
+          min: cfg.min,
+          max: cfg.max
         };
 
         const isMailAllowed = !isWeekend || (isWeekend && cfg.type === 'GAS');
@@ -292,7 +298,7 @@ async function fetchAndProcessData() {
               if (lastEmailedDate !== todayStr) {
                 newlyAlertedItems.push(itemObj);
                 lastEmailedDateMap[rawName] = todayStr;
-                activeAlertSentTracker.add(rawName); // 💡 실제로 1시간 경고 메일이 발송되었음을 기록
+                activeAlertSentTracker.add(rawName); // 실제로 1시간 경고 메일이 발송되었음을 기록
                 console.warn(`[1시간 지속 이탈 경보 메일] ${cfg.name} (${Math.round(durationMinutes)}분 경과)`);
               }
             }
@@ -304,7 +310,7 @@ async function fetchAndProcessData() {
           if (previousState === 'WARNING') {
             sensorStateMap[rawName] = 'NORMAL';
 
-            // 💡 [핵심] 실제로 1시간 경고 메일이 나갔던 항목에 대해서만 복구 메일 발송
+            // 실제로 1시간 경고 메일이 나갔던 항목에 대해서만 복구 메일 발송
             if (isMailAllowed && activeAlertSentTracker.has(rawName)) {
               activeAlertSentTracker.delete(rawName); // 복구되었으므로 트래커에서 제거
               newlyRecoveredItems.push(itemObj);
@@ -320,13 +326,13 @@ async function fetchAndProcessData() {
         sensorConfigs.push({ ...cfg, rawName, isWarning: isCurrentlyWarning });
 
         if (temp !== null) {
-          itemsToSaveDb.push({ 
-            rawName, 
-            name: cfg.name || rawName, 
-            type: cfg.type, 
-            temp, 
-            hum, 
-            feelsLike 
+          itemsToSaveDb.push({
+            rawName,
+            name: cfg.name || rawName,
+            type: cfg.type,
+            temp,
+            hum,
+            feelsLike
           });
         }
       });
@@ -339,8 +345,8 @@ async function fetchAndProcessData() {
         }
       }
 
-      const currentTime = new Date().toLocaleTimeString('ko-KR', { 
-        timeZone: 'Asia/Seoul', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' 
+      const currentTime = new Date().toLocaleTimeString('ko-KR', {
+        timeZone: 'Asia/Seoul', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
       });
 
       cachedSensorData = {
@@ -353,6 +359,9 @@ async function fetchAndProcessData() {
         alert_items: alertItems,
         joa_co2: joaCo2Data,
         joa_n2: joaN2Data,
+        joa_lpg_1: joaLpg1Data,
+        joa_lpg_2: joaLpg2Data,
+        joa_lpg_3: joaLpg3Data,
         joa_gas_data: joaGasResult,
         updated_at: currentTime
       };
@@ -366,7 +375,7 @@ async function fetchAndProcessData() {
       if (newlyRecoveredItems.length > 0) {
         await sendEmailNotification({ items: newlyRecoveredItems, emailType: 'RECOVERY' });
       }
-      
+
       console.log(`[${currentTime}] 데이터 갱신 완료 (수집 센서: ${filteredNames.length}개)`);
     } else {
       console.log('cpSensor 응답 이상함.. 데이터 확인 필요:', data);
