@@ -26,7 +26,6 @@ function generateSubject(items, isTest, emailType) {
   const prefix = (emailType === 'RECOVERY') ? '[정상복구]' : '[경보]';
 
   if (count > 1) {
-    // 💡 [수정 완료] 줄바꿈 및 문법 오류 수정
     return `${prefix} ${firstItem.displayName} 외 ${count - 1}건 상태 변화`;
   }
 
@@ -40,9 +39,10 @@ function generateSubject(items, isTest, emailType) {
     case 'GAS':
       return `${prefix} ${nameStr} (${firstItem.temp}kg / ${firstItem.hum}bar)`;
 
-    case 'HEAT':
+    case 'HEAT': {
       const feelsLikeVal = firstItem.feelsLike !== undefined ? firstItem.feelsLike : firstItem.temp;
       return `${prefix} ${nameStr} (${firstItem.temp}℃ / 체감 ${feelsLikeVal}℃)`;
+    }
 
     default:
       return `${prefix} ${nameStr} (${firstItem.temp}℃ / 습도 ${firstItem.hum}%)`;
@@ -55,13 +55,13 @@ function getViolationReasonsListHtml(item, emailType) {
     return `<div style="background-color: #f0fdf4; color: #15803d; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; border: 1px solid #bbf7d0;">✓ 설정된 적정 범위 내로 안전하게 복구되었습니다.</div>`;
   }
 
-  let reasons = [];
+  const reasons = [];
 
   if (item.type === 'GAS') {
     const weight = Number(item.temp || 0);
     const pressure = Number(item.hum || 0);
     const isCo2 = item.rawName === 'joa_co2';
-    
+
     if (weight < 500) {
       reasons.push(`
         <div style="display: flex; align-items: center; background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 8px 12px; margin-bottom: 6px; border-radius: 4px;">
@@ -79,7 +79,7 @@ function getViolationReasonsListHtml(item, emailType) {
       reasons.push(`
         <div style="display: flex; align-items: center; background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 8px 12px; margin-bottom: 6px; border-radius: 4px;">
           <span style="font-size: 12px; font-weight: 800; color: #dc2626; width: 80px;">질소 저압</span>
-          <span style="font-size: 12px; color: #334155; font-weight: 600;">압력 <b>${pressure} bar</b> (기준 8.0 bar 미만)</span>
+          <span style="font-size: 12px; color: #334155; font-weight: 600;">압력 <b>${pressure} bar</b> (기준 6.0 bar 미만)</span>
         </div>`);
     }
     if (pressure > 20.0) {
@@ -172,9 +172,9 @@ async function sendEmailNotification({ items = [], emailType = 'ALERT', isTest =
   const headerBadgeBg = isRecovery ? '#dcfce7' : '#ffffff';
   const headerBadgeColor = isRecovery ? '#15803d' : '#dc2626';
 
-  const serverUrl = process.env.API_BASE_URL || 'https://groove-looking-bible-loud.trycloudflare.com';
+  const serverUrl = (process.env.API_BASE_URL || 'https://book-rates-bob-forum.trycloudflare.com').replace(/\/+$/, '');
 
-  const cardsHtml = isTest 
+  const cardsHtml = isTest
     ? `
       <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px;">
         <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">테스트 센서</div>
@@ -184,14 +184,14 @@ async function sendEmailNotification({ items = [], emailType = 'ALERT', isTest =
         </div>
       </div>`
     : items.map(item => {
-        const valDisplay = item.type === 'GAS' 
+        const valDisplay = item.type === 'GAS'
           ? `${item.temp} kg / ${item.hum} bar`
           : item.type === 'HEAT'
             ? `${item.temp}℃ (체감 ${item.feelsLike ?? item.temp}℃)`
             : `${item.temp}℃ (습도 ${item.hum}%)`;
 
-        // 메일 내 조치 입력 버튼 링크
-        const actionLink = `${serverUrl}/?focusSensor=${encodeURIComponent(item.rawName)}`;
+        const sensorParam = item.rawName || item.displayName;
+        const actionLink = `${serverUrl}/?focusSensor=${encodeURIComponent(sensorParam)}`;
 
         return `
           <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
@@ -227,8 +227,8 @@ async function sendEmailNotification({ items = [], emailType = 'ALERT', isTest =
 
   const bodyDescription = isTest
     ? '본 메일은 통합 관제 시스템의 이메일 발송 기능 테스트 메일입니다.'
-    : isRecovery 
-      ? '이전 경고 상태였던 항목이 정상 수치 범위 내로 안전하게 복구되었습니다.' 
+    : isRecovery
+      ? '이전 경고 상태였던 항목이 정상 수치 범위 내로 안전하게 복구되었습니다.'
       : '설정된 적정 범위를 이탈하거나 경고 조건이 발생한 항목이 감지되었습니다.';
 
   const htmlContent = `<!DOCTYPE html>
@@ -287,7 +287,7 @@ async function sendEmailNotification({ items = [], emailType = 'ALERT', isTest =
   const safeCc = targetEmail ? '' : (RECEIVER_CC || '').replace(/;/g, ',').trim();
 
   try {
-    const info = await transporter.sendMail({
+    await transporter.sendMail({
       from: process.env.SMTP_USER || '"스마트관제" <no-reply@choheung.co.kr>',
       to: safeTo,
       cc: safeCc,

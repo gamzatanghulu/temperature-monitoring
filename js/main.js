@@ -19,7 +19,8 @@ const STATE = {
   currentAlertKeys: [],
   activeAlertKeys: new Set(),
   currentRangeMode: '24h',
-  pendingDownloadParams: null
+  pendingDownloadParams: null,
+  mailModalShown: false
 };
 
 // 서버에서 센서 설정값 가져오기
@@ -39,6 +40,17 @@ async function fetchSensorConfig() {
   }
 }
 
+// URL의 focusSensor 쿼리 확인 후 조치 입력 모달 실행
+function checkAndOpenMailActionModal() {
+  if (STATE.mailModalShown) return;
+  const urlParams = new URLSearchParams(window.location.search);
+  const focusSensor = urlParams.get('focusSensor');
+  if (focusSensor) {
+    STATE.mailModalShown = true;
+    showActionModal(focusSensor);
+  }
+}
+
 // 페이지 초기화 (비동기 설정 로드 후 실행)
 window.onload = async () => {
   initDateInputs();
@@ -47,6 +59,9 @@ window.onload = async () => {
   // 백엔드에서 설정값 먼저 가져오기
   await fetchSensorConfig();
 
+  // 메일 링크 접속 시 조치 입력 모달 표시
+  checkAndOpenMailActionModal();
+
   fetchSensorData();
   setInterval(fetchSensorData, CONFIG.POLLING_INTERVAL_MS);
 
@@ -54,21 +69,10 @@ window.onload = async () => {
   if (confirmBtn) confirmBtn.addEventListener('click', handleExcelDownload);
 };
 
-// 메일의 [조치 입력하기] 링크를 통해 접속했을 때 실행되는 간편 조치 입력 모달/입력창 생성 로직
-window.addEventListener('DOMContentLoaded', () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const focusSensor = urlParams.get('focusSensor');
-
-  if (focusSensor) {
-    // 렌더링 완료 후 조치 입력용 간편 팝업 또는 입력 폼 띄우기
-    setTimeout(() => {
-      showActionModal(focusSensor);
-    }, 1500);
-  }
-});
-
 // 메일 링크로 들어왔을 때 화면에 띄워줄 간편 조치 입력창 팝업 함수
 function showActionModal(sensorName) {
+  if (document.getElementById('mailActionModal')) return;
+
   const config = STATE.sensorConfig[sensorName] || { name: sensorName };
   const displayName = config.name || sensorName;
 
@@ -76,16 +80,24 @@ function showActionModal(sensorName) {
     <div id="mailActionModal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 9999;">
       <div style="background: #ffffff; padding: 24px; border-radius: 12px; width: 90%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
         <h3 style="margin-top: 0; color: #0f172a; font-size: 18px;">🛠️ 현장 조치 내용 등록</h3>
-        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">대상 센서: <b>${displayName}</b></p>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">대상 센서: <b id="mailActionTargetName"></b></p>
         <textarea id="mailActionNoteInput" placeholder="이곳에 조치 내용을 상세히 적어주세요..." style="width: 100%; height: 100px; padding: 10px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px; resize: none; box-sizing: border-box; margin-bottom: 16px;"></textarea>
         <div style="display: flex; gap: 8px; justify-content: flex-end;">
-          <button onclick="closeMailActionModal()" style="padding: 8px 14px; background: #e2e8f0; color: #334155; border: none; border-radius: 6px; font-size: 13px; cursor: pointer;">취소</button>
-          <button onclick="submitMailAction('${sensorName}')" style="padding: 8px 14px; background: #0284c7; color: #ffffff; border: none; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;">조치 내용 저장</button>
+          <button type="button" id="cancelMailActionBtn" style="padding: 8px 14px; background: #e2e8f0; color: #334155; border: none; border-radius: 6px; font-size: 13px; cursor: pointer;">취소</button>
+          <button type="button" id="saveMailActionBtn" style="padding: 8px 14px; background: #0284c7; color: #ffffff; border: none; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;">조치 내용 저장</button>
         </div>
       </div>
     </div>
   `;
   document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+  const targetNameElem = document.getElementById('mailActionTargetName');
+  if (targetNameElem) targetNameElem.textContent = displayName;
+
+  const cancelBtn = document.getElementById('cancelMailActionBtn');
+  const saveBtn = document.getElementById('saveMailActionBtn');
+  if (cancelBtn) cancelBtn.addEventListener('click', closeMailActionModal);
+  if (saveBtn) saveBtn.addEventListener('click', () => submitMailAction(sensorName));
 }
 
 function closeMailActionModal() {
@@ -427,7 +439,7 @@ function updateSingleGasUI(type, info) {
     else if (pressure > 20.0) pressLevel = 'high';
     else pressLevel = 'normal';
   } else if (type === 'ln2') {
-    if (pressure < 7.0) pressLevel = 'low';
+    if (pressure < 6.0) pressLevel = 'low';
     else if (pressure > 20.0) pressLevel = 'high';
     else pressLevel = 'normal';
   }
